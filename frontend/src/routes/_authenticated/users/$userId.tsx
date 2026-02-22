@@ -14,6 +14,7 @@ import {
   Scale,
   Key,
   Copy,
+  Mail,
   type LucideIcon,
 } from 'lucide-react';
 import {
@@ -22,8 +23,10 @@ import {
   useAppleXmlUpload,
   useGenerateInvitationCode,
 } from '@/hooks/api/use-users';
+import { useCreateInvitation } from '@/hooks/api/use-invitations';
 import { ROUTES } from '@/lib/constants/routes';
 import { copyToClipboard } from '@/lib/utils/clipboard';
+import { toast } from 'sonner';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { ProfileSection } from '@/components/user/profile-section';
 import { SleepSection } from '@/components/user/sleep-section';
@@ -80,6 +83,8 @@ function UserDetailPage() {
 
   const { mutate: deleteUser, isPending: isDeleting } = useDeleteUser();
   const { handleUpload, isUploading: isUploadingFile } = useAppleXmlUpload();
+  const { mutate: sendInvitation, isPending: isSendingInvitation } =
+    useCreateInvitation();
   const {
     mutate: generateInvitationCode,
     data: invitationCodeData,
@@ -91,6 +96,8 @@ function UserDetailPage() {
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const isUploading = isUploadingFile(userId);
+
+  const getPairingLink = () => `${window.location.origin}/users/${userId}/pair`;
 
   // Tab configuration
   const tabs: TabConfig[] = useMemo(
@@ -148,15 +155,25 @@ function UserDetailPage() {
   );
 
   const handleCopyPairLink = async () => {
-    const pairLink = `${window.location.origin}/users/${userId}/pair`;
+    const pairingLink = getPairingLink();
     const success = await copyToClipboard(
-      pairLink,
+      pairingLink,
       'Pairing link copied to clipboard'
     );
     if (success) {
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     }
+  };
+
+  const handleSendInvitationLink = () => {
+    const email = user?.email?.trim();
+    if (!email) {
+      toast.error('User email is required to send an invitation');
+      return;
+    }
+
+    sendInvitation({ email });
   };
 
   const handleUploadClick = () => {
@@ -271,6 +288,14 @@ function UserDetailPage() {
                 Copy Pairing Link
               </>
             )}
+          </Button>
+          <Button
+            variant="secondary"
+            onClick={handleSendInvitationLink}
+            disabled={isSendingInvitation}
+          >
+            <Mail className="h-4 w-4" />
+            {isSendingInvitation ? 'Sending...' : 'Send Invitation Link'}
           </Button>
           <Button
             variant="secondary"

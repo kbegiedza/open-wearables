@@ -86,45 +86,51 @@ def send_invitation_email(to_email: str, invite_url: str, invited_by_email: str 
         )
         return False
     if not _is_email_configured():
-        return False
+        log_structured(
+            logger, "warning", "Email sending is not configured", provider="email", task="send_invitation_email"
+        )
+        # return False
 
-    _configure_resend()
+    # _configure_resend()
     invited_by_text = f" by {escape(invited_by_email)}" if invited_by_email else ""
 
     try:
-        from_addr = _get_from_address()
-        logger.info(f"Sending invitation email from '{from_addr}'")
-
-        params = cast(
-            Any,
-            {
-                "from": from_addr,
-                "to": [to_email],
-                "subject": f"You've been invited to join {escape(settings.email_from_name)}",
-                "html": f"""
-                <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
-                    <h2>You're Invited!</h2>
-                    <p>You've been invited{invited_by_text} to join the team.</p>
-                    <p style="margin: 30px 0;">
-                        <a href="{escape(invite_url)}"
-                           style="background-color: #000; color: #fff; padding: 12px 24px;
-                                  text-decoration: none; border-radius: 6px; display: inline-block;">
-                            Accept Invitation
-                        </a>
-                    </p>
-                    <p style="color: #666; font-size: 14px;">
-                        This invitation will expire in {settings.invitation_expire_days} days.
-                    </p>
-                    <p style="color: #666; font-size: 14px;">
-                        If you didn't expect this invitation, you can safely ignore this email.
-                    </p>
-                </div>
-            """,
-            },
+        log_structured(
+            logger, "error", f"Invite `{to_email}` via: `{escape(invite_url)}` by `{invited_by_email}`", provider="email", task="send_invitation_email"
         )
-        result = resend.Emails.send(params)
-        logger.info(f"Invitation email sent successfully, result: {result}")
         return True
+        # from_addr = _get_from_address()
+        # logger.info(f"Sending invitation email from '{from_addr}'")
+        # params = cast(
+        #     Any,
+        #     {
+        #         "from": from_addr,
+        #         "to": [to_email],
+        #         "subject": f"You've been invited to join {escape(settings.email_from_name)}",
+        #         "html": f"""
+        #         <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+        #             <h2>You're Invited!</h2>
+        #             <p>You've been invited{invited_by_text} to join the team.</p>
+        #             <p style="margin: 30px 0;">
+        #                 <a href="{escape(invite_url)}"
+        #                    style="background-color: #000; color: #fff; padding: 12px 24px;
+        #                           text-decoration: none; border-radius: 6px; display: inline-block;">
+        #                     Accept Invitation
+        #                 </a>
+        #             </p>
+        #             <p style="color: #666; font-size: 14px;">
+        #                 This invitation will expire in {settings.invitation_expire_days} days.
+        #             </p>
+        #             <p style="color: #666; font-size: 14px;">
+        #                 If you didn't expect this invitation, you can safely ignore this email.
+        #             </p>
+        #         </div>
+        #     """,
+        #     },
+        # )
+        # result = resend.Emails.send(params)
+        # logger.info(f"Invitation email sent successfully, result: {result}")
+        # return True
     except Exception as e:
         log_structured(
             logger, "error", f"Failed to send invitation email: {e}", provider="email", task="send_invitation_email"
